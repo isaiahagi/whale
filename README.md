@@ -32,6 +32,18 @@ Browser mode listens only on `127.0.0.1` (this computer). Use `--port 9000` to
 change the port and `--no-open` to stop it opening a tab. Stop it with the
 **STOP SERVER** button or `Ctrl+C`.
 
+## Make a standalone .exe (Windows)
+
+```
+python -m pip install -r requirements.txt pyinstaller
+python build_exe.py
+```
+
+This writes `dist/ABYSS.exe`, a single file with Python bundled inside. Double-click
+it for the same start screen. In browser mode it shows a small control window; close it
+or press **STOP SERVER** to quit. The first window takes a few seconds to appear, and
+because the file is not code-signed, Windows SmartScreen may warn about it.
+
 ## Controls (desktop app)
 
 | Key | Action | Key | Action |

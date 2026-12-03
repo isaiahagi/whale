@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlsplit
 import pygame
 from PIL import Image
 
+from .model import Mesh
 from .render import COMMANDS, Renderer
 from .scene import HEIGHT, WIDTH, Scene
 
@@ -71,8 +72,8 @@ def page() -> str:
 class FrameSource:
     """One thread owns pygame: it renders and publishes JPEG frames."""
 
-    def __init__(self) -> None:
-        self.renderer = Renderer(Scene())
+    def __init__(self, mesh: Mesh | None = None) -> None:
+        self.renderer = Renderer(Scene(mesh))
         self.commands: deque[str] = deque(maxlen=64)
         self.viewers = 0
         self.frame = b""
@@ -135,7 +136,8 @@ class Server(ThreadingHTTPServer):
         super().__init__(address, Handler)
 
     def handle_error(self, request: object, client_address: object) -> None:
-        if not isinstance(sys.exc_info()[1], ConnectionError):
+        # The windowed .exe has no stderr to report to.
+        if sys.stderr is not None and not isinstance(sys.exc_info()[1], ConnectionError):
             super().handle_error(request, client_address)  # type: ignore[arg-type]
 
 
@@ -215,10 +217,10 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
-def create_server(port: int = DEFAULT_PORT) -> Server:
+def create_server(port: int = DEFAULT_PORT, mesh: Mesh | None = None) -> Server:
     """Start the renderer and bind. Falls back to a free port if `port` is busy."""
     pygame.font.init()
-    source = FrameSource()
+    source = FrameSource(mesh)
     try:
         server = Server((HOST, port), source)
     except OSError:
@@ -227,9 +229,10 @@ def create_server(port: int = DEFAULT_PORT) -> Server:
     return server
 
 
-def run_web(port: int = DEFAULT_PORT, open_browser: bool = True) -> None:
+def run_web(port: int = DEFAULT_PORT, open_browser: bool = True,
+            mesh: Mesh | None = None) -> None:
     print("Building the whale...")
-    server = create_server(port)
+    server = create_server(port, mesh)
     url = f"http://{HOST}:{server.server_address[1]}/"
     serving = threading.Thread(target=server.serve_forever, daemon=True)
     serving.start()
@@ -237,8 +240,12 @@ def run_web(port: int = DEFAULT_PORT, open_browser: bool = True) -> None:
     if open_browser:
         webbrowser.open(url)
     try:
-        while not server.source.stop.wait(0.25):
-            pass
+        if sys.stdout is None:        # no console (the .exe): show a window instead
+            from .panel import show_panel
+            show_panel(url, server.source.stop)
+        else:
+            while not server.source.stop.wait(0.25):
+                pass
     except KeyboardInterrupt:
         pass
     finally:

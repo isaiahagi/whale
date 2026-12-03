@@ -7,6 +7,7 @@ import sys
 
 import pygame
 
+from .icon import whale_icon
 from .render import Renderer, font
 from .scene import HEIGHT, WIDTH, Scene
 
@@ -44,6 +45,8 @@ class Window:
             except (AttributeError, OSError):
                 pass
         pygame.init()
+        icon = whale_icon(size=64)
+        pygame.display.set_icon(pygame.image.frombuffer(icon.tobytes(), icon.size, "RGBA"))
         desktop_w, desktop_h = pygame.display.get_desktop_sizes()[0]
         fit = min(1.0, desktop_w * 0.94 / WIDTH, desktop_h * 0.88 / HEIGHT)
         self.windowed_size = (int(WIDTH * fit), int(HEIGHT * fit))

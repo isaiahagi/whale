@@ -31,6 +31,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def show_loading(screen: pygame.Surface) -> None:
+    """Something to look at while the 3D model is built."""
+    from whale3d.render import font
+
+    pygame.font.init()
+    screen.fill((3, 5, 16))
+    text = font(30).render("BUILDING THE WHALE...", True, (143, 176, 255))
+    screen.blit(text, text.get_rect(center=screen.get_rect().center))
+    pygame.display.flip()
+    pygame.event.pump()
+
+
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     if args.web:
@@ -43,17 +55,17 @@ def main(argv: list[str] | None = None) -> None:
     from whale3d.scene import Scene
 
     window = Window()
-    window.screen.fill((3, 5, 16))
-    pygame.display.flip()
+    show_loading(window.screen)
     renderer = Renderer(Scene())
 
     choice = "app" if args.app else choose(window, renderer)
     if choice == "app":
         run_app(window, renderer)
     elif choice == "web":
+        mesh = renderer.scene.mesh      # reuse it, so the server starts at once
         pygame.quit()
         from whale3d.web import run_web
-        run_web(args.port, open_browser=not args.no_open)
+        run_web(args.port, open_browser=not args.no_open, mesh=mesh)
     else:
         pygame.quit()
 
